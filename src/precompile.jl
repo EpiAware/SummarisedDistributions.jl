@@ -13,5 +13,9 @@
             logpdf(study, quartiles)
             sprint(show, studies)
         end
+        logpdf(
+            summarised(Poisson(3.0); n = 40),
+            (q25 = 2.0, median = 3.0, q75 = 4.0)
+        )
     end
 end

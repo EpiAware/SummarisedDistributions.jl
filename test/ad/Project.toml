@@ -3,6 +3,8 @@
 [deps]
 ADFixtures = "17b6541f-ac77-4b75-9640-59f058e5ef68"
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
+CensoredDistributions = "b2eeebe4-5992-4301-9193-7ebc9f62c855"
+ConvolvedDistributions = "f5b942c9-bc5b-4664-8486-7f531bb06742"
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 DifferentiationInterfaceTest = "a82114a7-5aa3-49a8-9643-716bb13727a3"
 Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
@@ -19,12 +21,16 @@ TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
 [sources]
 ADFixtures = {path = "../ADFixtures"}
+CensoredDistributions = {rev = "3cd1b98028d89def103056714a21d01f64252950", url = "https://github.com/EpiAware/CensoredDistributions.jl"}
+ConvolvedDistributions = {rev = "50dd8aceaec2e9a1fd80be0920699bbb970940a7", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
 EpiAwareADTools = {rev = "4eb299bccca1b96082b67c0f47968eb772e5c699", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "3997689fd3c72a1757cfa03c8ff10edfbc2a86bc", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
 SummarisedDistributions = {path = "../.."}
 
 [compat]
 ADTypes = "1"
+CensoredDistributions = "0.3"
+ConvolvedDistributions = "0.5"
 DifferentiationInterface = "0.6, 0.7"
 DifferentiationInterfaceTest = "0.9, 0.10, 0.11"
 Enzyme = "0.13.239"

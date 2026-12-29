@@ -14,8 +14,15 @@ With ``\mu``, ``\sigma``, ``\gamma`` and ``k`` the mean, sd, skewness and kurtos
 The two are jointly normal with correlation ``\gamma / \sqrt{q}``, as a skewed law gives a high mean and a high sd together.
 These hold for large ``n``, and need a larger ``n`` the more skewed the law is.
 
-A median and quartiles need no large ``n``, and are scored for a law that is not on whole numbers.
-Each is taken to be the value of one person, the one closest to position ``1 + (n - 1)p`` for the quantile at ``p``, with the values in order.
+A median and quartiles need no large ``n``.
+Each is a quantile at ``p``, at position ``1 + (n - 1)p`` with the values in order.
+That is the default in Julia and in R, and other software can differ for a small ``n``.
+
+For a law on whole numbers, such as a count or a delay in whole days, the score is the exact log chance of what was reported.
+Where the position is between two people, every pair of values that gives the reported one counts.
+A value that no study could give, such as a median of 2.3, scores `-Inf`.
+
+For other laws, each is taken to be the value of one person, the one closest to that position.
 The score is that of `JointOrderStatistics` from Distributions.jl.
 For the median of an even ``n`` two people are equally close, and it takes the one with the even position.
 An estimate from medians alone is then off by about a sixth of one study's error with 40 people, and a third with 8.
@@ -42,7 +49,7 @@ The log density, summed over the studies.
 It is `-Inf` for a mean that the law cannot give and for an sd below zero.
 It is also `-Inf` for a law with no spread, and for one without a finite moment that the score needs, such as the sd of a `TDist(3)`.
 The gradient can be NaN there.
-Two equal quantiles score `-Inf` too, if there are people between them, as a law that is not on whole numbers does not give the same value twice.
+Two equal quantiles score `-Inf` too for a law that is not on whole numbers, if there are people between them, as it does not give the same value twice.
 A parameter that is NaN gives NaN.
 
 # Examples
@@ -63,6 +70,18 @@ julia> quartiles = (q25 = 1.6, median = 2.5, q75 = 4.1);
 
 julia> logpdf(summarised(law; n = 41), quartiles) ≈
            logpdf(JointOrderStatistics(law, 41, [11, 21, 31]), [1.6, 2.5, 4.1])
+true
+```
+
+For whole numbers it is a chance.
+Of 3 people with values of 0 or 1, the median is 1 if 2 or 3 of them have a 1.
+
+```jldoctest
+julia> using SummarisedDistributions, Distributions
+
+julia> chance = exp(logpdf(summarised(Bernoulli(0.4); n = 3), (; median = 1)));
+
+julia> chance ≈ 3 * 0.4^2 * 0.6 + 0.4^3
 true
 ```
 

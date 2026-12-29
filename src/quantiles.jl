@@ -1,4 +1,5 @@
-# The median and quartiles, scored as the values of people at given ranks.
+# The median and quartiles of laws that are not on whole numbers, scored as the
+# values of people at given ranks.
 
 @doc raw"""
 The score of the quantiles that one study reports, for a law that is not on whole numbers.
@@ -52,24 +53,12 @@ end
 
 _between(people, mass) = people * mass - loggamma(people + 1)
 
-function _quantiles(law, n, q25, median, q75)
-    ismissing(q25) && ismissing(median) && ismissing(q75) &&
-        return _nothing_scored(law)
-    throw(
-        ArgumentError(
-            "a median or quartile can only be scored for a law that is not " *
-                "on whole numbers, and a $(nameof(typeof(law))) is; score " *
-                "the mean and sd, with `(; study.mean, study.sd)`"
-        )
-    )
-end
-
 _nearest_person(n, p) = round(Int, 1 + (n - 1) * p)
 
 @noinline function _throw_same_person(n)
     throw(
         ArgumentError(
-            "two of the quantiles of $n people are the value of the same " *
+            "two of the quantiles of $n people come from the same " *
                 "person; score one of them and leave the others `missing`"
         )
     )
