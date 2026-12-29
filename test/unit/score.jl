@@ -116,13 +116,21 @@ end
 @testitem "Errors on a score say what to write" setup = [Laws] begin
     study = summarised(Poisson(2.0); n = 40)
     table = summarised(Poisson(2.0); n = [40, 80])
-    @test_throws "name what was reported" logpdf(study, (; average = 2.0))
+    @test_throws "name what was reported" logpdf(study, (; centre = 2.0))
     @test_throws "(; study.mean, study.sd)" logpdf(
         study, (mean = 2.0, median = 2.0)
     )
     @test_throws "one study reports one" logpdf(study, (; mean = [2.0, 1.0]))
     @test_throws "mean = [3.2, missing]" logpdf(table, (; mean = 2.0))
     @test_throws DimensionMismatch logpdf(table, (; mean = [2.0]))
+    # A name that means one of the five is not dropped beside a right one.
+    @test_throws "call it `sd`" logpdf(study, (mean = 2.0, std = 1.0))
+    @test_throws "call it `q25`" logpdf(study, (median = 2.0, Q1 = 1.0))
+    @test_throws "call it `mean`" logpdf(study, (; Mean = 2.0))
+    @test logpdf(study, (mean = 2.0, author = "A", n = 40)) ==
+        logpdf(study, (; mean = 2.0))
+    @test logpdf(study, (mean = 2.0, Mean = 9.0)) ==
+        logpdf(study, (; mean = 2.0))
     @test_throws "use `missing`" logpdf(study, (; mean = NaN))
     @test_throws "use `missing`" logpdf(table, (; sd = [1.0, NaN]))
     cut = summarised(truncated(LogNormal(1.0, 0.5); upper = 9.0); n = 40)
