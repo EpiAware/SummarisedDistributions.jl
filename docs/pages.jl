@@ -32,6 +32,7 @@ pages = [
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
         "Estimating a delay from published studies" => "tutorials/studies.md",
+        "Quartiles, or a mean and an sd?" => "tutorials/quartiles.md",
     ],
     "Reference" => [
         "Public API" => "lib/public.md",
