@@ -108,6 +108,10 @@ end
     @test_throws "change the unit" logpdf(
         summarised(halves; n = 9), (; median = 1.0)
     )
+    # A person can have 0.5, so this is no score of -Inf.
+    @test_throws "change the unit" logpdf(
+        summarised(halves; n = 9), (; median = 0.5)
+    )
     @test_throws "no lowest value" logpdf(
         summarised(Skellam(2.0, 1.0); n = 9), (; median = 1.0)
     )

@@ -40,7 +40,8 @@ The mean and sd are scored as in the [epidist](https://epidist.epinowcast.org/) 
 # Arguments
 - `s`: from [`summarised`](@ref).
 - `study`: what was reported, by name, such as `(mean = 3.2, sd = 1.7)`.
-  Names other than `mean`, `sd`, `median`, `q25` and `q75` are ignored, and so is a value of `missing`.
+  Other names are ignored, such as `n` or `author`, and so is a value of `missing`.
+  A common name for one of the five, such as `std` or `Q1`, stops with an error if the right one is not there.
   For a table of studies, give a vector for each name, as a named tuple or a data frame.
 
 # Returns
@@ -101,7 +102,37 @@ const _NAMES = (:mean, :sd, :q25, :median, :q75)
 _each(n::Integer) = (n,)
 _each(n::AbstractVector) = n
 
+# What papers and other software call these, with the name to use here.
+const _OTHER_NAMES = Dict(
+    other => name for (name, others) in (
+            :mean => (:Mean, :MEAN, :average, :avg, :mu),
+            :sd => (
+                :Sd, :SD, :std, :Std, :STD, :stdev, :stddev, :std_dev,
+                :standard_deviation,
+            ),
+            :q25 => (:Q25, :q1, :Q1, :p25, :lower_quartile),
+            :median => (:Median, :MEDIAN, :med, :q50, :Q50, :q2, :Q2),
+            :q75 => (:Q75, :q3, :Q3, :p75, :upper_quartile),
+        ) for other in others
+)
+
+# The first such name with the right one missing, or `nothing`.
+function _find_misnamed(names)
+    for other in names
+        name = get(_OTHER_NAMES, other, nothing)
+        name === nothing || name in names || return other => name
+    end
+    return nothing
+end
+_misnamed(study) = _find_misnamed(propertynames(study))
+# The names of a named tuple are known when compiling, so the search is free.
+@generated function _misnamed(::NamedTuple{names}) where {names}
+    return QuoteNode(_find_misnamed(names))
+end
+
 function _check_names(study)
+    misnamed = _misnamed(study)
+    misnamed === nothing || _throw_other_name(misnamed...)
     any(name -> hasproperty(study, name), _NAMES) || throw(
         ArgumentError(
             "nothing to score: name what was reported `mean`, `sd`, " *
@@ -110,6 +141,15 @@ function _check_names(study)
         )
     )
     return nothing
+end
+
+@noinline function _throw_other_name(other, name)
+    throw(
+        ArgumentError(
+            "`$other` would not be scored; call it `$name`, or leave it out " *
+                "if it is something else"
+        )
+    )
 end
 
 @doc raw"""

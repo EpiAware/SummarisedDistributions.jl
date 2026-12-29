@@ -42,7 +42,15 @@ function _count_quantiles(law, n, q25, median, q75)
         rank, quarters = fldmod((n - 1) * quarter, 4)
         # Quantiles of whole numbers are in quarters, and whole on a person.
         possible = isinteger(quarters == 0 ? value : 4 * value)
-        possible || return _no_score(law, none)
+        if !possible
+            # The law may be on halves, where such a value is possible, so its
+            # chances are added up to the whole number past it.
+            top = max(lowest, ceil(Int, value))
+            held = sum(x -> _chance(law, x), lowest:top)
+            above = logccdf_ad_safe(law, top)
+            return _whole(held, above, law, none) ?
+                _no_score(law, none) : oftype(none, NaN)
+        end
         push!(reported, _Reported(rank + 1, quarters, Int(4 * value)))
     end
     allunique(r.rank for r in reported) || _throw_same_person(n)
@@ -84,12 +92,7 @@ function _climb(law, n, reported, lowest, none)
         )
     end
     above = logccdf_ad_safe(law, top)
-    if abs(held + exp(primal(above)) - 1) > 1.0e-6
-        # In a forward pass a value equal to a bound of the law can fall on the
-        # wrong side of it. NaN makes the rule take each input on its own.
-        none isa AbstractFloat || return oftype(none, NaN)
-        _throw_not_whole(law)
-    end
+    _whole(held, above, law, none) || return oftype(none, NaN)
     final.quarters == 0 && return total + log_factorial[n + 1]
     # Only the upper person of the last quantile is left to place.
     people = n - final.rank
@@ -114,6 +117,19 @@ function _climb(law, n, reported, lowest, none)
         above = beyond
     end
     return total + log_factorial[n + 1]
+end
+
+_chance(law, value) = exp(primal(logpdf_ad_safe(law, value)))
+
+# Whether whole numbers hold all of the law: `held` is their chance up to some
+# value and `above` the log chance beyond it. It stops if they do not. In a
+# forward pass a value equal to a bound of the law can fall on the wrong side of
+# it, and the NaN that `false` leads to makes the rule take each input on its
+# own.
+function _whole(held, above, law, none)
+    abs(held + exp(primal(above)) - 1) > 1.0e-6 || return true
+    none isa AbstractFloat && _throw_not_whole(law)
+    return false
 end
 
 # Add the people whose value is `value`, and return `total` with the chance of
