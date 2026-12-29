@@ -57,7 +57,8 @@ draw(
     legend = (position = :bottom,)
 )
 
-# Both are best at the true spread, the dashed line, and equally sharp around it.
+# Both are best at the true spread, the dashed line, and equally sharp around
+# it.
 # Far above it they part: quartiles rule those spreads out, but the mean and sd
 # have a second, lower peak at more than twice the true spread.
 # A much wider law also predicts a far less certain sd, so the reported one does
@@ -67,3 +68,7 @@ draw(
 # tail.
 # With only a mean and an sd, give the spread a prior that rules out very wide
 # laws.
+#
+# Quartiles are the only option for some laws.
+# Distributions.jl has no mean for a log normal, gamma or Weibull that is cut
+# with `truncated`, so only quartiles can be scored for those.

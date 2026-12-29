@@ -22,13 +22,13 @@ For a law on whole numbers, such as a count or a delay in whole days, the score 
 Where the position is between two people, every pair of values that gives the reported one counts.
 A value that no study could give, such as a median of 2.3, scores `-Inf`.
 
-For other laws, each is taken to be the value of one person, the one closest to that position.
-The score is that of `JointOrderStatistics` from Distributions.jl.
-For the median of an even ``n`` two people are equally close, and it takes the one with the even position.
-An estimate from medians alone is then off by about a sixth of one study's error with 40 people, and a third with 8.
+For other laws, the score is the density of the quantiles at those positions.
+It is that of `JointOrderStatistics` from Distributions.jl where each is the value of a person, and the same formula at a position between two.
+In simulations of 6 to 40 people, estimates from many studies were off by at most a tenth of the error of one study.
 
 A mean and sd cannot be scored with quantiles from the same study, as they are not independent.
 Give the ones that say most about the law, and `missing` for the others.
+Quantiles are the only option for a law without a mean and variance in Distributions.jl, such as a truncated log normal, gamma, Weibull, negative binomial or Poisson.
 
 The spread of a log normal is hard to learn from a mean and an sd unless thousands of people are behind them.
 A few long values set its sd, so a much wider law can give the same one.
