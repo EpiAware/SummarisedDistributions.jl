@@ -8,9 +8,8 @@
 using SummarisedDistributions, Distributions
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 
-# Besides SummarisedDistributions, this page loads Distributions, and
-# AlgebraOfGraphics, CairoMakie and DataFramesMeta for the plots.
-# [Set up](@ref setup) shows how to get them.
+# This page also uses Distributions, AlgebraOfGraphics, CairoMakie and
+# DataFramesMeta.
 
 # ## One study, reported in two ways
 #

@@ -80,12 +80,9 @@ end
     @test -2.0e4 < logpdf(s, (q25 = 1.0, median = 2.0, q75 = 4.0)) < -1.0e3
 end
 
-@testitem "Counts that cannot be score -Inf" setup = [EverySample] begin
+@testitem "Counts that a law cannot give score -Inf" setup = [EverySample] begin
     s = summarised(Poisson(3.0); n = 41)
-    @test logpdf(s, (; median = 2.5)) == -Inf
     @test logpdf(s, (; median = -1.0)) == -Inf
-    @test logpdf(s, (q25 = 3.0, median = 2.0)) == -Inf
-    @test logpdf(summarised(Poisson(3.0); n = 40), (; median = 2.3)) == -Inf
     @test logpdf(summarised(Binomial(4, 0.5); n = 9), (; median = 5.0)) == -Inf
     # Equal quartiles are common for counts.
     @test isfinite(logpdf(s, (q25 = 3.0, median = 3.0, q75 = 3.0)))
@@ -108,14 +105,19 @@ end
     @test_throws "change the unit" logpdf(
         summarised(halves; n = 9), (; median = 1.0)
     )
-    # A person can have 0.5, so this is no score of -Inf.
     @test_throws "change the unit" logpdf(
         summarised(halves; n = 9), (; median = 0.5)
     )
+    # Of 41 people the 21st has the median, and of 40 it is between two.
+    s = summarised(Poisson(3.0); n = [40, 41])
+    @test_throws "study 2, of 41 people, has a `median` of 2.5" logpdf(
+        s, (; median = [2.5, 2.5])
+    )
+    @test_throws "before rounding" logpdf(s, (; median = [2.3, missing]))
     @test_throws "no lowest value" logpdf(
         summarised(Skellam(2.0, 1.0); n = 9), (; median = 1.0)
     )
-    @test_throws "the same person" logpdf(
+    @test_throws "too few people for both a `median` and a `q75`" logpdf(
         summarised(Poisson(2.0); n = 3), (median = 1.0, q75 = 1.0)
     )
 end

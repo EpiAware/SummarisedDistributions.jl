@@ -10,37 +10,27 @@
 
 # SummarisedDistributions.jl <picture><source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/logo-dark.svg"><img src="docs/src/assets/logo.svg" width="150" alt="SummarisedDistributions logo" align="right"></picture>
 
-Scores the means, standard deviations, medians and quartiles that published studies report, so that you can estimate a distribution from them.
+Scores the summary statistics that published studies report.
 
 ## Why SummarisedDistributions?
 
 - Studies often publish a mean and a standard deviation, or a median and quartiles, and not the value for each person.
 - Say what one person's value follows and how many people a study had, and get the law of what the study reports.
+- Score a mean, a standard deviation, a median or quartiles, and estimate a distribution from them.
 - A study of 200 people counts for more than one of 20, as it should.
 - Studies can report different things, and gaps are left out.
 - The score goes into your own model, as gradients work with the main automatic differentiation packages.
 
 ## Installation
 
-The example below also uses Distributions, and AlgebraOfGraphics and CairoMakie for the plot.
-With Julia 1.13 or later:
-
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/EpiAware/SummarisedDistributions.jl")
-Pkg.add(["Distributions", "AlgebraOfGraphics", "CairoMakie"])
-```
-
-With Julia 1.12, or to run the tutorials, clone the repository and use its docs environment, which has every package that the README and tutorials load:
-
-```sh
-git clone https://github.com/EpiAware/SummarisedDistributions.jl
-cd SummarisedDistributions.jl
-julia --project=docs -e 'using Pkg; Pkg.instantiate()'
-julia --project=docs
+Pkg.add("SummarisedDistributions")
 ```
 
 ## Getting started
+
+The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 Three studies report an incubation period, in days, and the second gives no standard deviation.
 

@@ -70,8 +70,6 @@ end
 @testitem "What cannot be reported scores -Inf" setup = [Laws] begin
     study = summarised(LogNormal(1.0, 0.5); n = 40)
     @test logpdf(study, (; mean = -1.0)) == -Inf
-    @test logpdf(study, (; sd = -1.0)) == -Inf
-    @test logpdf(study, (mean = 3.0, sd = -1.0)) == -Inf
     @test logpdf(summarised(Uniform(0, 3); n = 40), (; mean = 3.1)) == -Inf
     # Moments that overflow or are not finite.
     for law in (LogNormal(1.0, 30.0), Cauchy(), TDist(3.0))
@@ -134,7 +132,21 @@ end
     @test_throws "use `missing`" logpdf(study, (; mean = NaN))
     @test_throws "use `missing`" logpdf(table, (; sd = [1.0, NaN]))
     cut = summarised(truncated(LogNormal(1.0, 0.5); upper = 9.0); n = 40)
-    @test_throws "has no `skewness`" logpdf(cut, (; sd = 1.0))
+    @test_throws "does not have both; score its quantiles" logpdf(
+        cut, (; mean = 1.0)
+    )
+    @test_throws "does not have both; score its quantiles" logpdf(
+        cut, (; sd = 1.0)
+    )
+    # It has a mean and no variance.
+    cut = summarised(truncated(Exponential(2.0); upper = 9.0); n = 40)
+    @test_throws "does not have both" logpdf(cut, (; mean = 1.0))
+    mixed = MixtureModel([Gamma(2.0, 1.0), Gamma(3.0, 1.0)])
+    @test_throws "has no `skewness`; score its quantiles" logpdf(
+        summarised(mixed; n = 40), (; sd = 1.0)
+    )
+    @test isfinite(logpdf(summarised(mixed; n = 40), (; mean = 2.5)))
+    @test_throws "below zero" logpdf(study, (mean = 2.0, sd = -1.0))
 end
 
 # The truth is drawn from the prior, so 90% intervals hold it 90% of the time.
@@ -164,4 +176,13 @@ end
     @test shape ≈ 0.9 atol = 0.025
     rate = coverage(rng, LogNormal(0.7, 0.4), Poisson, 0.2:0.01:9, 2000)
     @test rate ≈ 0.9 atol = 0.025
+end
+
+# Such as one with unknown parameters, whose own error is the clearer one.
+@testitem "A law can say why it has no mean" setup = [Laws] begin
+    struct Unknown <: ContinuousUnivariateDistribution end
+    Statistics.mean(::Unknown) = throw(ArgumentError("its mean is unknown"))
+    s = summarised(Unknown(); n = 40)
+    @test_throws "its mean is unknown" logpdf(s, (; mean = 1.0))
+    @test_throws "its mean is unknown" logpdf(s, (mean = 1.0, sd = 1.0))
 end
