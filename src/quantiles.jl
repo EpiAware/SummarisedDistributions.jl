@@ -41,7 +41,6 @@ function _add_quantile(law, n, p, value, total, position, last, below)
     ismissing(value) && return total, position, last, below
     here, x = 1 + (n - 1) * p, Float64(value)
     people = here - position - 1
-    people >= 0 || _throw_same_person(n)
     upto = logcdf_ad_safe(law, x)
     if position > 0 && x < last
         total = oftype(total, -Inf)
@@ -61,12 +60,3 @@ function _log_interval(law, from, to, below, upto)
 end
 
 _between(people, mass) = people * mass - loggamma(people + 1)
-
-@noinline function _throw_same_person(n)
-    throw(
-        ArgumentError(
-            "two of the quantiles of $n people come from the same " *
-                "person; score one of them and leave the others `missing`"
-        )
-    )
-end

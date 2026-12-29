@@ -40,21 +40,8 @@ function _count_quantiles(law, n, q25, median, q75)
     for (quarter, value) in ((1, q25), (2, median), (3, q75))
         isnan(value) && continue
         rank, quarters = fldmod((n - 1) * quarter, 4)
-        # Quantiles of whole numbers are in quarters, and whole on a person.
-        possible = isinteger(quarters == 0 ? value : 4 * value)
-        if !possible
-            # The law may be on halves, where such a value is possible, so its
-            # chances are added up to the whole number past it.
-            top = max(lowest, ceil(Int, value))
-            held = sum(x -> _chance(law, x), lowest:top)
-            above = logccdf_ad_safe(law, top)
-            return _whole(held, above, law, none) ?
-                _no_score(law, none) : oftype(none, NaN)
-        end
         push!(reported, _Reported(rank + 1, quarters, Int(4 * value)))
     end
-    allunique(r.rank for r in reported) || _throw_same_person(n)
-    issorted(r.fourfold for r in reported) || return _no_score(law, none)
     total = _climb(law, n, reported, lowest, none)
     isnan(total) && return total
     return isfinite(total) ? total : _no_score(law, none)
@@ -118,8 +105,6 @@ function _climb(law, n, reported, lowest, none)
     end
     return total + log_factorial[n + 1]
 end
-
-_chance(law, value) = exp(primal(logpdf_ad_safe(law, value)))
 
 # Whether whole numbers hold all of the law: `held` is their chance up to some
 # value and `above` the log chance beyond it. It stops if they do not. In a

@@ -20,7 +20,6 @@ That is the default in Julia and in R, and other software can differ for a small
 
 For a law on whole numbers, such as a count or a delay in whole days, the score is the exact log chance of what was reported.
 Where the position is between two people, every pair of values that gives the reported one counts.
-A value that no study could give, such as a median of 2.3, scores `-Inf`.
 
 For other laws, the score is the density of the quantiles at those positions.
 It is that of `JointOrderStatistics` from Distributions.jl where each is the value of a person, and the same formula at a position between two.
@@ -47,10 +46,10 @@ The mean and sd are scored as in the [epidist](https://epidist.epinowcast.org/) 
 # Returns
 The log density, summed over the studies.
 
-It is `-Inf` for a mean that the law cannot give and for an sd below zero.
+It is `-Inf` for a value that the law cannot give at these parameters.
 It is also `-Inf` for a law with no spread, and for one without a finite moment that the score needs, such as the sd of a `TDist(3)`.
 The gradient can be NaN there.
-Two equal quantiles score `-Inf` too for a law that is not on whole numbers, if there are people between them, as it does not give the same value twice.
+A value that no parameters could give is an error that names the study, such as a median of 2.3 from whole numbers, or two equal quartiles from a law that is not on whole numbers.
 A parameter that is NaN gives NaN.
 
 # Examples
@@ -92,7 +91,7 @@ true
 function logpdf(s::Summarised, study)
     _check_names(study)
     values = map(name -> _reported(s.n, study, name), _NAMES)
-    _check_apart(s.n, values...)
+    _check_reported(s.law, s.n, values...)
     return _score(s.law, _each(s.n), values...)
 end
 
@@ -153,23 +152,105 @@ end
 end
 
 @doc raw"""
-Stop if a study gives both a mean or sd and a quantile.
+Stop at a study that cannot be scored whatever the parameters are, and say which it is.
 """
-function _check_apart(n, means, sds, q25s, medians, q75s)
+function _check_reported(laws, n, means, sds, q25s, medians, q75s)
     for i in eachindex(_each(n))
-        ismissing(_at(means, i)) && ismissing(_at(sds, i)) && continue
-        ismissing(_at(q25s, i)) && ismissing(_at(medians, i)) &&
-            ismissing(_at(q75s, i)) && continue
-        throw(
-            ArgumentError(
-                "study $i has a mean or sd and a median or quartile, which " *
-                    "cannot be scored together; score one kind, such as " *
-                    "`(; study.mean, study.sd)` or " *
-                    "`(; study.q25, study.median, study.q75)`"
-            )
+        sd = _at(sds, i)
+        !ismissing(sd) && sd < 0 && _throw_negative_sd(n, i, sd)
+        quantiles = (
+            _or_nan(_at(q25s, i)), _or_nan(_at(medians, i)),
+            _or_nan(_at(q75s, i)),
         )
+        all(isnan, quantiles) && continue
+        ismissing(_at(means, i)) && ismissing(sd) || _throw_both_kinds(n, i)
+        _check_quantiles(_law(laws, i), n, i, quantiles)
     end
     return nothing
+end
+
+# Neighbouring quantiles need people of their own, and in order.
+function _check_quantiles(law, n, i, quantiles)
+    people, whole = _each(n)[i], law isa DiscreteUnivariateDistribution
+    last, last_value = 0, -Inf
+    for (quarter, value) in enumerate(quantiles)
+        isnan(value) && continue
+        # Four times the number of people between the first and this one.
+        steps = (people - 1) * quarter
+        whole && !_can_be_whole(steps, value) &&
+            _throw_not_a_quantile(n, i, _QUANTILES[quarter], value)
+        if last > 0
+            before = (people - 1) * last
+            shared = whole ? fld(steps, 4) == fld(before, 4) :
+                steps - before < 4
+            shared && _throw_too_few(n, i, _QUANTILES[last], _QUANTILES[quarter])
+            value < last_value && _throw_not_in_order(
+                n, i, _QUANTILES[last], _QUANTILES[quarter]
+            )
+            !whole && value == last_value && steps - before > 4 &&
+                _throw_equal(n, i, _QUANTILES[last], _QUANTILES[quarter])
+        end
+        last, last_value = quarter, value
+    end
+    return nothing
+end
+
+const _QUANTILES = (:q25, :median, :q75)
+
+# On a person a quantile is whole, and between two it can end in a quarter.
+_can_be_whole(steps, value) = isinteger(steps % 4 == 0 ? value : 4 * value)
+
+_study_name(::Integer, i) = "the study"
+_study_name(n::AbstractVector, i) = "study $i, of $(n[i]) people,"
+
+@noinline function _throw_negative_sd(n, i, sd)
+    throw(ArgumentError("$(_study_name(n, i)) has an sd of $sd, below zero"))
+end
+@noinline function _throw_both_kinds(n, i)
+    throw(
+        ArgumentError(
+            "$(_study_name(n, i)) has a mean or sd and a median or " *
+                "quartile, which cannot be scored together; score one kind, " *
+                "such as `(; study.mean, study.sd)` or " *
+                "`(; study.q25, study.median, study.q75)`"
+        )
+    )
+end
+@noinline function _throw_not_a_quantile(n, i, name, value)
+    throw(
+        ArgumentError(
+            "$(_study_name(n, i)) has a `$name` of $value, which that many " *
+                "people with whole numbers cannot give. If it was rounded, " *
+                "give the value before rounding. If people can have other " *
+                "values, such as half days, change the unit so that they " *
+                "are whole"
+        )
+    )
+end
+@noinline function _throw_too_few(n, i, first, second)
+    throw(
+        ArgumentError(
+            "$(_study_name(n, i)) has too few people for both a `$first` " *
+                "and a `$second`, as they come from the same person; make " *
+                "one of them `missing`"
+        )
+    )
+end
+@noinline function _throw_not_in_order(n, i, first, second)
+    throw(
+        ArgumentError(
+            "$(_study_name(n, i)) has a `$second` below its `$first`"
+        )
+    )
+end
+@noinline function _throw_equal(n, i, first, second)
+    throw(
+        ArgumentError(
+            "$(_study_name(n, i)) has the same `$first` and `$second`, which " *
+                "needs people with the same value; use a law on whole " *
+                "numbers, such as a delay in whole days"
+        )
+    )
 end
 
 _all_missing(::Nothing) = true

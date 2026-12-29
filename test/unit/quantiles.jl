@@ -137,8 +137,6 @@ end
     s = summarised(LogNormal(1.0, 0.5); n = 40)
     @test logpdf(s, (; median = -1.0)) == -Inf
     @test logpdf(s, (q25 = -2.0, q75 = -1.0)) == -Inf
-    @test logpdf(s, (q25 = 3.0, median = 2.0)) == -Inf
-    @test logpdf(s, (q25 = 3.0, median = 3.0)) == -Inf
     law = LogNormal(1.0, NaN; check_args = false)
     @test isnan(logpdf(summarised(law; n = 40), (; median = 2.0)))
     @test isnan(logpdf(summarised(law; n = 40), (q25 = 1.0, q75 = 2.0)))
@@ -148,12 +146,21 @@ end
     s = summarised(LogNormal(1.0, 0.5); n = 40)
     @test_throws "score one kind" logpdf(s, (mean = 3.0, median = 2.5))
     @test_throws "score one kind" logpdf(s, (sd = 3.0, q75 = 2.5))
-    @test_throws "study 2 has" logpdf(
+    @test_throws "study 2, of 80 people, has a mean" logpdf(
         summarised(LogNormal(1.0, 0.5); n = [40, 80]),
         (mean = [3.0, 2.9], median = [missing, 2.5])
     )
-    @test_throws "the same person" logpdf(
-        summarised(LogNormal(1.0, 0.5); n = 3), (q25 = 2.0, median = 2.5)
+    @test_throws "study 2, of 4 people, has too few people" logpdf(
+        summarised(LogNormal(1.0, 0.5); n = [40, 4]),
+        (q25 = [2.0, 2.0], median = [2.5, 2.5])
+    )
+    @test_throws "`median` below its `q25`" logpdf(s, (q25 = 3.0, median = 2.0))
+    @test_throws "whole days" logpdf(s, (q25 = 3.0, median = 3.0))
+    # With 5 people nobody is between the two.
+    @test isfinite(
+        logpdf(
+            summarised(LogNormal(1.0, 0.5); n = 5), (q25 = 3.0, median = 3.0)
+        )
     )
 end
 

@@ -3,7 +3,6 @@
 # The moments are worked out once. Those for the sd are left out when no study
 # has one.
 function _moments_total(law, n, means, sds)
-    # The shape comes first, as its error is the clearer one.
     _all_missing(sds) &&
         return _total(law, _location(law), nothing, n, means, nothing)
     shape = _shape(law)
@@ -23,7 +22,12 @@ function _moments(law, n, mean, sd)
     return _study(law, _location(law), shape, n, mean, sd)
 end
 
-_location(law) = (; mean = mean(law), sd = sqrt(var(law)))
+function _location(law::L) where {L}
+    # A law without its own gets those for lists, which only throw.
+    Base.promote_op(mean, L) === Union{} && _throw_no_mean(law)
+    Base.promote_op(var, L) === Union{} && _throw_no_mean(law)
+    return (; mean = mean(law), sd = sqrt(var(law)))
+end
 
 function _shape(law)
     return (;
@@ -33,14 +37,40 @@ function _shape(law)
 end
 
 function _moment(moment::F, law::L) where {F, L}
-    hasmethod(moment, Tuple{L}) || throw(
+    hasmethod(moment, Tuple{L}) || _throw_no_moment(moment, law)
+    return moment(law)
+end
+
+@noinline function _throw_no_moment(moment, law)
+    _throw_no_mean(law)
+    throw(
         ArgumentError(
             "an sd is scored from the skewness and kurtosis of the law, " *
-                "and a $(nameof(L)) has no `$(nameof(moment))`; score the " *
-                "mean alone, with `(; study.mean)`"
+                "and this $(nameof(typeof(law))) has no " *
+                "`$(nameof(moment))`; score its quantiles, or the mean " *
+                "alone, with `(; study.mean)`"
         )
     )
-    return moment(law)
+end
+
+# A law can say itself why it has no mean, such as one with unknown parameters.
+# This returns if there is one.
+@noinline function _throw_no_mean(law)
+    try
+        mean(law)
+        var(law)
+    catch err
+        err isa MethodError || rethrow()
+        throw(
+            ArgumentError(
+                "a mean and sd are scored from the mean and variance of the " *
+                    "law, and this $(nameof(typeof(law))) does not have " *
+                    "both; score its quantiles, with " *
+                    "`(; study.q25, study.median, study.q75)`"
+            )
+        )
+    end
+    return nothing
 end
 
 @doc raw"""
@@ -62,7 +92,6 @@ function _study(law, location, shape, n, reported_mean, reported_sd)
         scale *= sd * _ROOT_2PI / root
     end
     if !ismissing(reported_sd)
-        reported_sd >= 0 || return _no_score(law, none)
         w = 2 * root * (reported_sd - sd) / sd
         q = shape.kurtosis - (n - 3) / (n - 1)
         given, variance = ismissing(reported_mean) ? (zero(u), q) :
