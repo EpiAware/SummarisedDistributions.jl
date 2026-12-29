@@ -6,12 +6,9 @@
     )
 end
 
-@testitem "Quantiles match JointOrderStatistics" setup = [SmoothLaws] begin
-    # The ranks are written out for sizes that land on people and between them.
-    for (n, ranks) in (
-                (5, [2, 3, 4]), (9, [3, 5, 7]), (40, [11, 20, 30]),
-                (41, [11, 21, 31]),
-            ), law in smooth
+@testitem "On people they match JointOrderStatistics" setup = [SmoothLaws] begin
+    sizes = ((5, [2, 3, 4]), (9, [3, 5, 7]), (41, [11, 21, 31]))
+    for (n, ranks) in sizes, law in smooth
         x = [2.1, 2.9, 4.2]
         study = (q25 = x[1], median = x[2], q75 = x[3])
         s = summarised(law; n)
@@ -20,6 +17,45 @@ end
             logpdf(JointOrderStatistics(law, n, ranks[2:2]), x[2:2])
         @test logpdf(s, (; study.q25, median = missing, study.q75)) ≈
             logpdf(JointOrderStatistics(law, n, ranks[[1, 3]]), x[[1, 3]])
+    end
+end
+
+# The shares of the law below, between and above the quantiles are Dirichlet.
+@testitem "Between people they follow a Dirichlet" setup = [SmoothLaws] begin
+    x = [2.1, 2.9, 4.2]
+    for n in (6, 7, 8, 40), law in smooth
+        position = 1 .+ (n - 1) .* [0.25, 0.5, 0.75]
+        for used in ([1, 2, 3], [2], [1, 3], [3])
+            shares = diff([0.0; cdf.(law, x[used]); 1.0])
+            gaps = diff([0.0; position[used]; n + 1.0])
+            want = logpdf(Dirichlet(gaps), shares) + sum(logpdf.(law, x[used]))
+            values = [i in used ? x[i] : missing for i in 1:3]
+            study = (q25 = values[1], median = values[2], q75 = values[3])
+            @test logpdf(summarised(law; n), study) ≈ want
+        end
+    end
+end
+
+# At the truth the slope of the score is zero on average. Its mean, in units of
+# its sd, is how far off many studies put an estimate, in units of the error of
+# one study. The nearest person in place of the position gives up to 0.6.
+@testitem "Many studies agree on the truth" setup = [SmoothLaws] begin
+    using ForwardDiff
+    rng = StableRNG(4)
+    laws = (
+        θ -> Normal(θ[1], exp(θ[2])), θ -> LogNormal(θ[1], exp(θ[2])),
+    )
+    for law in laws, n in (6, 7, 8, 15, 40)
+        slopes = map(1:10_000) do _
+            x = rand(rng, summarised(law([0.0, 0.0]); n))
+            study = (; x.q25, x.median, x.q75)
+            ForwardDiff.gradient(
+                θ -> logpdf(summarised(law(θ); n), study), [0.0, 0.0]
+            )
+        end
+        # The standard error of each is 0.01.
+        off = mean(slopes) ./ std(slopes)
+        @test all(abs.(off) .< 0.15)
     end
 end
 
@@ -37,10 +73,10 @@ end
             t -> log(big(t)) - t / s - 2 * log(s) -
                 log(above(lower) - above(upper)), x
         )
-        # 40 people, with the quartiles at ranks 11, 20 and 30.
-        return density + log_factorial(40) +
+        # 41 people, with the quartiles at ranks 11, 21 and 31.
+        return density + log_factorial(41) +
             10 * share(lower, x[1]) - log_factorial(10) +
-            8 * share(x[1], x[2]) - log_factorial(8) +
+            9 * share(x[1], x[2]) - log_factorial(9) +
             9 * share(x[2], x[3]) - log_factorial(9) +
             10 * share(x[3], upper) - log_factorial(10)
     end
@@ -48,7 +84,7 @@ end
     study = (q25 = x[1], median = x[2], q75 = x[3])
     for scale in (0.05, 0.1, 0.5, 2.0, 50.0)
         cut(s) = truncated(Gamma(2.0, s); lower = 0.5, upper = 12.0)
-        score(s) = logpdf(summarised(cut(s); n = 40), study)
+        score(s) = logpdf(summarised(cut(s); n = 41), study)
         want(s) = Float64(reference(s, 0.5, 12.0, x))
         @test score(scale) ≈ want(scale) rtol = 1.0e-10
         step = 1.0e-5 * scale
