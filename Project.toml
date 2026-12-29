@@ -21,7 +21,7 @@ EpiAwareADTools = {rev = "4eb299bccca1b96082b67c0f47968eb772e5c699", url = "http
 
 [compat]
 Distributions = "0.25"
-DocStringExtensions = "0.9.5"
+DocStringExtensions = "0.9.5, 0.10"
 EpiAwareADTools = "0.2.5"
 PrecompileTools = "1"
 Random = "1"
