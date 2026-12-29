@@ -9,6 +9,8 @@
             studies = summarised(law; n = [40, 80])
             logpdf(studies, table)
             rand(Xoshiro(1), studies)
+            quartiles = (q25 = 2.0, median = 2.8, q75 = 3.9)
+            logpdf(study, quartiles)
             sprint(show, studies)
         end
     end

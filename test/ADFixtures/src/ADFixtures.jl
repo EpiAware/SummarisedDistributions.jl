@@ -12,7 +12,8 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using Distributions: Gamma, LogNormal, NegativeBinomial, TDist, Uniform,
-    logpdf
+    Weibull, logpdf
+using EpiAwareADTools: truncated_ad_safe
 using SummarisedDistributions: summarised
 
 export scenarios, backends, broken_scenario_names,
@@ -49,15 +50,45 @@ _spread_alone(θ, m, s) = logpdf(
 )
 _gaps(θ) = logpdf(summarised(LogNormal(θ[1], exp(θ[2])); n = PEOPLE), TABLE)
 
+const QUARTILES = (
+    q25 = [2.0, missing, 1.8, missing], median = [2.9, 2.7, missing, missing],
+    q75 = [4.1, missing, 3.9, missing],
+)
+
+_quartiles(θ, low, mid, high) = logpdf(
+    summarised(LogNormal(θ[1], exp(θ[2])); n = 40),
+    (q25 = low, median = mid, q75 = high)
+)
+_quartile_table(θ) = logpdf(
+    summarised(Gamma(exp(θ[1]), exp(θ[2])); n = PEOPLE), QUARTILES
+)
+_shape_alone(θ) = logpdf(
+    summarised(Weibull(exp(θ[1]), 3.0); n = PEOPLE), QUARTILES
+)
+# A compiled ReverseDiff tape cannot replay a law cut with `truncated`.
+function _cut(θ)
+    law = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = 9.0)
+    return logpdf(summarised(law; n = PEOPLE), QUARTILES)
+end
+
+# Studies that differ in what they report.
+const MIXED = (
+    mean = [3.2, missing, missing, 3.0], sd = [1.7, missing, missing, missing],
+    q25 = [missing, 2.0, missing, missing],
+    median = [missing, 2.9, 2.7, missing],
+    q75 = [missing, 4.1, missing, missing],
+)
+
 # Everything a model can estimate: a location for each study around a shared
 # one, how far they vary, and a shared spread.
 function _everything(θ)
     laws = [LogNormal(θ[1] + exp(θ[2]) * z, exp(θ[3])) for z in θ[4:end]]
-    return logpdf(summarised(laws; n = PEOPLE), TABLE) - sum(abs2, θ) / 2
+    return logpdf(summarised(laws; n = PEOPLE), TABLE) +
+        logpdf(summarised(laws; n = PEOPLE), MIXED) - sum(abs2, θ) / 2
 end
 
 @doc raw"""
-Models that score `-Inf` at some parameters and not at others: a mean outside the law, moments that overflow, and moments that are not defined.
+Models that score `-Inf` at some parameters and not at others: a mean outside the law, moments that overflow, moments that are not defined, and quartiles outside the law.
 """
 function impossible_scores()
     both = (mean = 3.2, sd = 1.7)
@@ -70,6 +101,9 @@ function impossible_scores()
     undefined(θ) = logpdf(
         summarised(θ[1] + θ[2] * TDist(θ[3]); n = PEOPLE), TABLE
     )
+    quartiles(θ) = logpdf(
+        summarised(Uniform(θ[1], θ[1] + exp(θ[2])); n = PEOPLE), QUARTILES
+    )
     return (
         (model = outside, impossible = [4.0, 0.5], possible = [0.5, 1.7]),
         (model = overflows, impossible = [1.0, 4.0], possible = [1.0, -0.7]),
@@ -77,6 +111,7 @@ function impossible_scores()
             model = undefined, impossible = [3.0, 1.0, 2.5],
             possible = [3.0, 1.0, 6.0],
         ),
+        (model = quartiles, impossible = [2.5, 0.5], possible = [0.5, 1.7]),
     )
 end
 
@@ -101,6 +136,13 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             ("counts", _counts, [0.1, -0.5], means),
             ("spread alone", _spread_alone, [-0.7], means),
             ("table with gaps", _gaps, [1.0, -0.7], ()),
+            (
+                "quartiles", _quartiles, [1.0, -0.7],
+                (Constant(2.0), Constant(2.9), Constant(4.1)),
+            ),
+            ("table of quartiles", _quartile_table, [0.7, 0.4], ()),
+            ("shape alone from quartiles", _shape_alone, [0.4], ()),
+            ("quartiles of a cut law", _cut, [1.0, -0.7], ()),
             (
                 "every parameter at once", _everything,
                 [1.0, -1.2, -0.7, 0.3, -0.4, 0.1, 0.8], (),

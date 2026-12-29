@@ -10,11 +10,11 @@
 
 # SummarisedDistributions.jl <picture><source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/logo-dark.svg"><img src="docs/src/assets/logo.svg" width="150" alt="SummarisedDistributions logo" align="right"></picture>
 
-Scores the means and standard deviations that published studies report, so that you can estimate a distribution from them.
+Scores the means, standard deviations, medians and quartiles that published studies report, so that you can estimate a distribution from them.
 
 ## Why SummarisedDistributions?
 
-- Studies often publish a mean and a standard deviation, and not the value for each person.
+- Studies often publish a mean and a standard deviation, or a median and quartiles, and not the value for each person.
 - Say what one person's value follows and how many people a study had, and get the law of what the study reports.
 - A study of 200 people counts for more than one of 20, as it should.
 - Studies can report different things, and gaps are left out.
@@ -74,11 +74,19 @@ draw(
 The studies agree best with a median of about 2.8 days, and rule out one of 2 or 4.
 Their means are higher, as a few people have long incubation periods.
 
+A median and quartiles go in by name too, as `median`, `q25` and `q75`:
+
+```julia
+study = summarised(LogNormal(1.0, 0.5); n = 60)
+logpdf(study, (q25 = 2.0, median = 2.8, q75 = 3.9))
+```
+
 `reported` can be any table with columns by these names, such as a data frame.
+Studies in one table can report different things, with `missing` for what they leave out.
 If the studies differ, give a vector with a law for each.
 `rand` draws what studies like these would report.
 
-The [tutorials](https://summariseddistributions.epiaware.org/dev/tutorials/) fit a delay to a table of studies.
+The [tutorials](https://summariseddistributions.epiaware.org/dev/tutorials/) fit a delay to a table of studies, and compare quartiles with a mean and standard deviation.
 
 ## What it assumes
 
@@ -86,6 +94,7 @@ The [tutorials](https://summariseddistributions.epiaware.org/dev/tutorials/) fit
 - The standard deviation is of the people, and not the standard error of the mean.
 - Studies are large enough for a mean and a standard deviation to be close to normal.
   The more skewed the law, the more people that takes.
+- Medians and quartiles are of values that are not on whole numbers.
 
 ## Related packages
 
