@@ -91,7 +91,8 @@ end
 end
 
 # At both ends of the law, against every way to share 9 people out over the
-# values below, at and above the quartiles. It only adds, so it keeps its digits.
+# values below, at and above the quartiles. It only adds, so it keeps its
+# digits.
 @testitem "Weeks far from the data keep their score" setup = [EverySample] begin
     using CensoredDistributions
     for location in (0.5, 2.5, 6.0)
