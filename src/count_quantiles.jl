@@ -108,8 +108,7 @@ end
 
 # The log chance of one value. The `pdf` of an interval censored law is that of
 # the interval a value is in, whichever of its values has it all, so its chance
-# is the rise of the cdf there. Such a law takes values between whole numbers
-# too, by which it is known. Others keep their `pdf`, which is faster.
+# is the rise of the cdf there. Others keep their `pdf`, which is faster.
 function _log_chance(law, value)
     _takes_between(law, value) || return logpdf_ad_safe(law, value)
     # Not the next number down, which these laws round up to `value`.
@@ -119,8 +118,16 @@ function _log_chance(law, value)
         (logccdf_ad_safe(law, before), logccdf_ad_safe(law, value))
     return _log_less(larger, smaller)
 end
+
+# Whether the law takes values between whole numbers, as interval censored ones
+# do. Their type cannot be asked for: it is a `DiscreteUnivariateDistribution`,
+# as a Poisson is, and its own name is in a package that this one does not load.
 _takes_between(law, value) =
     insupport(law, value - 0.5) || insupport(law, value + 0.5)
+# A mixture says that it does not, whatever it is made of.
+_takes_between(law::UnivariateMixture, value) =
+    any(part -> _takes_between(part, value), components(law))
+_takes_between(law::Truncated, value) = _takes_between(law.untruncated, value)
 
 # Whether whole numbers hold all of the law: `held` is their chance up to some
 # value and `above` the log chance beyond it. It stops if they do not. In a

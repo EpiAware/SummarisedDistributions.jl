@@ -57,6 +57,10 @@ end
     )
     months = interval_censored(LogNormal(3.5, 0.6), [0, 31, 59, 90, 120])
     laws = (laws..., weeks, truncated(weeks; upper = 35), months)
+    mixed = MixtureModel([weeks, interval_censored(Gamma(2.0, 6.0), 7)])
+    laws = (laws..., mixed, truncated(mixed; upper = 35))
+    # Nobody can have a value of 1.
+    @test logpdf(summarised(mixed; n = 10), (; q25 = 0.25)) == -Inf
     for law in laws, n in (9, 10, 40)
         s = summarised(law; n)
         seen = Dict{NTuple{3, Float64}, Int}()
