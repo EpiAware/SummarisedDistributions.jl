@@ -112,6 +112,16 @@ function _cut_counts(θ)
     law = truncated_ad_safe(Poisson(exp(θ[1])); lower = 1, upper = 14)
     return logpdf(summarised(law; n = PEOPLE), WHOLE)
 end
+# Recorded in weeks, and cut where one starts.
+function _weeks(θ)
+    law = double_interval_censored(
+        LogNormal(θ[1], exp(θ[2])), Uniform(0.0, 7.0); interval = 7, upper = 70
+    )
+    return logpdf(
+        summarised(law; n = FEW_PEOPLE),
+        (q25 = [8.75, 7.0], median = [14.0, 14.0], q75 = [21.0, 28.0])
+    )
+end
 # A law for each study, with one that reports a mean and sd.
 function _count_laws(θ)
     laws = [NegativeBinomial(exp(θ[1]), 1 / (1 + exp(-z))) for z in θ[2:end]]
@@ -189,6 +199,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
                 (Constant(3.25), Constant(5.0), Constant(6.75)),
             ),
             ("quartiles in whole days", _whole_days, [0.8, -0.4], ()),
+            ("quartiles in weeks", _weeks, [2.5, -0.5], ()),
             (
                 "quartiles from a chance for each value", _chances,
                 [0.1, 0.3, 0.2, -0.2, -0.5], (),

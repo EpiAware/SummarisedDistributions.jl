@@ -18,7 +18,7 @@ import Base: rand
 import Distributions: logpdf
 using Distributions: ContinuousUnivariateDistribution,
     DiscreteUnivariateDistribution, Gamma, LogNormal, Poisson,
-    UnivariateDistribution, kurtosis, params, skewness
+    UnivariateDistribution, insupport, kurtosis, params, skewness
 using EpiAwareADTools: Constant, forward_differentiated, logccdf_ad_safe,
     logcdf_ad_safe, logpdf_ad_safe, primal, safe_partype
 using PrecompileTools: @compile_workload, @setup_workload

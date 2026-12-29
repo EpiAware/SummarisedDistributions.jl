@@ -18,7 +18,7 @@ A median and quartiles need no large ``n``.
 Each is a quantile at ``p``, at position ``1 + (n - 1)p`` with the values in order.
 That is the default in Julia and in R, and other software can differ for a small ``n``.
 
-For a law on whole numbers, such as a count or a delay in whole days, the score is the exact log chance of what was reported.
+For a law on whole numbers, such as a count or a delay recorded in days, weeks or months, the score is the exact log chance of what was reported.
 Where the position is between two people, every pair of values that gives the reported one counts.
 
 For other laws, the score is the density of the quantiles at those positions.
