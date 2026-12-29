@@ -199,8 +199,9 @@ end
 
 const _QUANTILES = (:q25, :median, :q75)
 
-# On a person a quantile is whole, and between two it can end in a quarter.
-_can_be_whole(steps, value) = isinteger(steps % 4 == 0 ? value : 4 * value)
+# On a person a quantile is whole, halfway between two it can end in a half, and
+# at any other position in a quarter.
+_can_be_whole(steps, value) = isinteger(4 * value / gcd(steps, 4))
 
 _study_name(::Integer, i) = "the study"
 _study_name(n::AbstractVector, i) = "study $i, of $(n[i]) people,"

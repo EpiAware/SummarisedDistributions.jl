@@ -83,17 +83,18 @@ function _climb(law, n, reported, lowest, none)
     final.quarters == 0 && return total + log_factorial[n + 1]
     # Only the upper person of the last quantile is left to place.
     people = n - final.rank
-    likeliest = maximum(last(split))
+    likeliest = maximum(primal, last(split))
     value = top
-    while value < primal(maximum(law))
+    # This ends at the last value of a law, as nothing is left above it.
+    while true
         value += 1
         lower = _lower(final, value)
         lower === nothing || lower >= lowest || break
-        bound = likeliest + people * above - log_factorial[people + 1]
-        bound > total - 45 || break
+        bound = likeliest + people * primal(above) - log_factorial[people + 1]
+        bound > primal(total) - 45 || break
         log_mass = _log_chance(law, value)
         beyond = _log_less(above, log_mass)
-        if lower !== nothing && log_mass > -Inf
+        if lower !== nothing && _possible(log_mass)
             # Everyone left is at or above `value`, and one or more is at it.
             each = _log_less(people * above, people * beyond)
             total = _log_add(
@@ -171,10 +172,10 @@ function _add_value!(
             reported
         )
         ending === nothing || (chance = oftype(total, -Inf))
-        if log_mass > -Inf
+        if _possible(log_mass)
             for from in first_from:min(to - 1, last_from)
                 before = _before(sofar, split, reported, from, value, lowest)
-                before > -Inf || continue
+                _possible(before) || continue
                 chance = _log_add(
                     chance, before + (to - from) * log_mass -
                         log_factorial[to - from + 1]
@@ -212,15 +213,19 @@ function _lower(r, upper)
     return rest == 0 ? lower : nothing
 end
 
+# A forward pass compares the derivatives of two equal numbers, by which one
+# `-Inf` is above another, so only their values are compared.
+_possible(log_chance) = primal(log_chance) > -Inf
+
 # `log(exp(a) + exp(b))` and `log(exp(a) - exp(b))`, where either can be `-Inf`.
 function _log_add(a, b)
-    larger, smaller = a > b ? (a, b) : (b, a)
-    smaller > -Inf || return larger
+    larger, smaller = primal(a) > primal(b) ? (a, b) : (b, a)
+    _possible(smaller) || return larger
     return larger + log1p(exp(smaller - larger))
 end
 function _log_less(a, b)
-    b > -Inf || return a
-    return a > b ? a + log(-expm1(b - a)) : oftype(a, -Inf)
+    _possible(b) || return a
+    return primal(a) > primal(b) ? a + log(-expm1(b - a)) : oftype(a, -Inf)
 end
 
 @noinline function _throw_not_whole(law)
