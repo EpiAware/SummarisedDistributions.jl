@@ -23,11 +23,21 @@ Scores the means and standard deviations that published studies report, so that 
 ## Installation
 
 The example below also uses Distributions, and AlgebraOfGraphics and CairoMakie for the plot.
+With Julia 1.13 or later:
 
 ```julia
 using Pkg
 Pkg.add(url = "https://github.com/EpiAware/SummarisedDistributions.jl")
 Pkg.add(["Distributions", "AlgebraOfGraphics", "CairoMakie"])
+```
+
+With Julia 1.12, or to run the tutorials, clone the repository and use its docs environment, which has every package that the README and tutorials load:
+
+```sh
+git clone https://github.com/EpiAware/SummarisedDistributions.jl
+cd SummarisedDistributions.jl
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+julia --project=docs
 ```
 
 ## Getting started

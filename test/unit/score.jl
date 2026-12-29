@@ -80,6 +80,23 @@ end
     @test isfinite(logpdf(summarised(TDist(3.0); n = 40), (; mean = 0.3)))
 end
 
+@testitem "A NaN parameter stays NaN" setup = [Laws] begin
+    nan_laws = (
+        LogNormal(NaN, 0.5; check_args = false),
+        LogNormal(1.0, NaN; check_args = false),
+        TDist(NaN; check_args = false),
+        Uniform(NaN, 9.0; check_args = false),
+        2.0 + 3.0 * TDist(NaN; check_args = false),
+        DiscreteNonParametric([1.0, 2.0], [NaN, NaN]; check_args = false),
+    )
+    for law in nan_laws, study in ((; mean = 1.5), (mean = 1.5, sd = 0.5))
+        @test isnan(logpdf(summarised(law; n = 40), study))
+        table = map(value -> [missing, value], study)
+        @test isnan(logpdf(summarised(law; n = [40, 80]), table))
+        @test isnan(logpdf(summarised([laws[1], law]; n = [40, 80]), table))
+    end
+end
+
 @testitem "The score has one type and does not allocate" setup = [Laws] begin
     table = (mean = [3.2, 2.9], sd = [1.7, missing])
     score(law, table) = logpdf(summarised(law; n = 40), table)

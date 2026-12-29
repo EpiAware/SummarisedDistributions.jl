@@ -11,7 +11,8 @@ using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using Distributions: Gamma, LogNormal, NegativeBinomial, Uniform, logpdf
+using Distributions: Gamma, LogNormal, NegativeBinomial, TDist, Uniform,
+    logpdf
 using SummarisedDistributions: summarised
 
 export scenarios, backends, broken_scenario_names,
@@ -56,14 +57,27 @@ function _everything(θ)
 end
 
 @doc raw"""
-Models of a mean that the law cannot give, with parameters where it cannot, and parameters where it can.
+Models that score `-Inf` at some parameters and not at others: a mean outside the law, moments that overflow, and moments that are not defined.
 """
-function impossible_means()
-    model(θ) = logpdf(
-        summarised(Uniform(θ[1], θ[1] + exp(θ[2])); n = 40),
-        (mean = 3.2, sd = 1.7)
+function impossible_scores()
+    both = (mean = 3.2, sd = 1.7)
+    outside(θ) = logpdf(
+        summarised(Uniform(θ[1], θ[1] + exp(θ[2])); n = 40), both
     )
-    return (; model, impossible = [4.0, 0.5], possible = [0.5, 1.7])
+    overflows(θ) = logpdf(
+        summarised(LogNormal(θ[1], exp(θ[2])); n = 40), both
+    )
+    undefined(θ) = logpdf(
+        summarised(θ[1] + θ[2] * TDist(θ[3]); n = PEOPLE), TABLE
+    )
+    return (
+        (model = outside, impossible = [4.0, 0.5], possible = [0.5, 1.7]),
+        (model = overflows, impossible = [1.0, 4.0], possible = [1.0, -0.7]),
+        (
+            model = undefined, impossible = [3.0, 1.0, 2.5],
+            possible = [3.0, 1.0, 6.0],
+        ),
+    )
 end
 
 @doc raw"""
