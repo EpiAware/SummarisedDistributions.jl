@@ -1,0 +1,55 @@
+[deps]
+ADFixtures = "17b6541f-ac77-4b75-9640-59f058e5ef68"
+AlgebraOfGraphics = "cbdf2221-f076-402e-a563-3d30da359d67"
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+Chairmarks = "0ca39b1e-fe0b-4e98-acfc-b1656634c4de"
+ComposedDistributions = "2f642b71-32a9-4f47-97c4-6deb7517f7a7"
+ConvolvedDistributions = "f5b942c9-bc5b-4664-8486-7f531bb06742"
+DataFramesMeta = "1313f7d8-7da2-5740-9ea0-a2ca25f37964"
+DifferentiationInterfaceTest = "a82114a7-5aa3-49a8-9643-716bb13727a3"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+DistributionsInference = "205dfa0f-445e-4692-a651-ee32c3bca9ae"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+DocumenterCitations = "daee34ce-89f3-4625-b898-19384cb65244"
+DocumenterVitepress = "4710194d-e776-4893-9690-8d956a29c365"
+EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
+EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
+ModifiedDistributions = "664e6f8c-d74f-44d3-9f37-f82699103046"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+SummarisedDistributions = "b99df143-7c46-4e8a-9ecf-c96c6c528663"
+Wren = "bcabdda7-19af-429b-97ac-a6b557ca0f6c"
+
+[sources]
+ADFixtures = {path = "../test/ADFixtures"}
+ComposedDistributions = {rev = "b7e1e9c8cfa4c7c169b2227028089cbf1849c1b1", url = "https://github.com/EpiAware/ComposedDistributions.jl"}
+ConvolvedDistributions = {rev = "50dd8aceaec2e9a1fd80be0920699bbb970940a7", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
+DistributionsInference = {rev = "26e02b55b3835de5ef89e8cab70d586babc5f126", url = "https://github.com/EpiAware/DistributionsInference.jl"}
+EpiAwareADTools = {rev = "47c66224f70e08388ffecfef80064b6e1c9517c5", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
+EpiAwarePackageTools = {rev = "3997689fd3c72a1757cfa03c8ff10edfbc2a86bc", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
+ModifiedDistributions = {rev = "5bcbadfac621e441ce42d0e7e15de51bd4e62f6e", url = "https://github.com/EpiAware/ModifiedDistributions.jl"}
+SummarisedDistributions = {path = ".."}
+
+[compat]
+AlgebraOfGraphics = "0.13.2"
+CairoMakie = "0.15"
+Chairmarks = "1"
+ComposedDistributions = "0.2"
+ConvolvedDistributions = "0.5"
+DataFramesMeta = "0.15"
+DifferentiationInterfaceTest = "0.9, 0.10, 0.11"
+Distributions = "0.25"
+DistributionsInference = "0.2"
+Documenter = "1"
+DocumenterCitations = "1"
+DocumenterVitepress = "0.3"
+EpiAwareADTools = "0.2.5"
+EpiAwarePackageTools = "0.6"
+ForwardDiff = "0.10, 1"
+Literate = "2"
+ModifiedDistributions = "0.2"
+Random = "1"
+Statistics = "1"
+Wren = "0.3"

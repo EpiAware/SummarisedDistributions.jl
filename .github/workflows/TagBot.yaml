@@ -1,0 +1,20 @@
+# MANAGED by EpiAwarePackageTools.scaffold — do not edit by hand.
+name: TagBot
+
+on:
+  issue_comment:
+    types:
+      - created
+  workflow_dispatch:
+    inputs:
+      lookback:
+        default: "3"
+
+jobs:
+  TagBot:
+    if: github.event_name == 'workflow_dispatch' || github.actor == 'JuliaTagBot'
+    uses: EpiAware/.github/.github/workflows/tagbot.yml@221c2a744d46cf23f81ca3e93f96e3e7a06cb49c
+    with:
+      lookback: ${{ github.event.inputs.lookback || '3' }}
+    secrets:
+      DOCUMENTER_KEY: ${{ secrets.DOCUMENTER_KEY }}

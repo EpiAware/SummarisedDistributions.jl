@@ -1,0 +1,15 @@
+<!-- SummarisedDistributions.jl favicon: two studies in sky, each a square with
+     its interval, over the law they share in rose, drawn for 16 to 48 px.
+     Regenerate favicon.ico after editing:
+       for s in 16 32 48; do convert -background none -density 384 favicon.svg -resize ${s}x${s} $s.png; done
+       convert 16.png 32.png 48.png favicon.ico && rm 16.png 32.png 48.png -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="SummarisedDistributions.jl favicon">
+  <title>SummarisedDistributions.jl favicon</title>
+  <g fill="#0ea5e9">
+    <rect x="2" y="4" width="20" height="2" rx="1"/>
+    <rect x="8" y="1" width="8" height="8" rx="1.5"/>
+    <rect x="8" y="13" width="22" height="2" rx="1"/>
+    <rect x="15" y="11" width="6" height="6" rx="1.5"/>
+  </g>
+  <path d="M2,30 C8,30 8,19 13,19 C19,19 20,29 30,30 Z" fill="#db2777"/>
+</svg>

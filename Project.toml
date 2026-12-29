@@ -1,0 +1,23 @@
+name = "SummarisedDistributions"
+uuid = "b99df143-7c46-4e8a-9ecf-c96c6c528663"
+license = "MIT"
+version = "0.1.0"
+authors = ["Sam Abbott", "EpiAware contributors"]
+
+[workspace]
+projects = ["test"]
+
+[deps]
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
+PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+
+[compat]
+Distributions = "0.25"
+DocStringExtensions = "0.9.5"
+PrecompileTools = "1"
+Random = "1"
+Statistics = "1"
+julia = "1.12"
