@@ -1,9 +1,12 @@
+
+
 [deps]
 ADFixtures = "17b6541f-ac77-4b75-9640-59f058e5ef68"
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 DifferentiationInterfaceTest = "a82114a7-5aa3-49a8-9643-716bb13727a3"
 Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
+EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
 EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
 FiniteDifferences = "26cc04aa-876d-5657-8c51-4c34ba976000"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
@@ -16,6 +19,7 @@ TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
 [sources]
 ADFixtures = {path = "../ADFixtures"}
+EpiAwareADTools = {rev = "4eb299bccca1b96082b67c0f47968eb772e5c699", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "3997689fd3c72a1757cfa03c8ff10edfbc2a86bc", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
 SummarisedDistributions = {path = "../.."}
 
@@ -24,6 +28,7 @@ ADTypes = "1"
 DifferentiationInterface = "0.6, 0.7"
 DifferentiationInterfaceTest = "0.9, 0.10, 0.11"
 Enzyme = "0.13.239"
+EpiAwareADTools = "0.2.5"
 EpiAwarePackageTools = "0.6"
 FiniteDifferences = "0.12"
 ForwardDiff = "0.10, 1"

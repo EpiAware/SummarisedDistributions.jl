@@ -17,7 +17,8 @@ module SummarisedDistributions
 import Base: rand
 import Distributions: logpdf
 using Distributions: Gamma, LogNormal, UnivariateDistribution, kurtosis,
-    skewness
+    params, skewness
+using EpiAwareADTools: Constant, forward_differentiated
 using PrecompileTools: @compile_workload, @setup_workload
 using Random: AbstractRNG, Xoshiro, default_rng
 using Statistics: mean, quantile, std, var
