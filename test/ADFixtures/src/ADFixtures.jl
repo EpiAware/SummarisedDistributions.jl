@@ -12,7 +12,7 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using CensoredDistributions: double_interval_censored
-using Distributions: DiscreteNonParametric, Gamma, LogNormal,
+using Distributions: DiscreteNonParametric, Gamma, LogNormal, MixtureModel,
     NegativeBinomial, Poisson, TDist, Uniform, Weibull, logpdf
 using EpiAwareADTools: truncated_ad_safe
 using SummarisedDistributions: summarised
@@ -94,6 +94,14 @@ _few_people(θ, low, mid, high) = logpdf(
     summarised(Poisson(exp(θ[1])); n = 10),
     (q25 = low, median = mid, q75 = high)
 )
+# So far apart that most ways to give them have no chance.
+_far_apart(θ) = logpdf(
+    summarised(Poisson(exp(θ[1])); n = 6), (median = 0.0, q75 = 6.0)
+)
+function _count_mixture(θ)
+    law = MixtureModel([Poisson(exp(θ[1])), Poisson(exp(θ[2]))], [0.4, 0.6])
+    return logpdf(summarised(law; n = PEOPLE), WHOLE)
+end
 function _whole_days(θ)
     law = double_interval_censored(
         LogNormal(θ[1], exp(θ[2])), Uniform(0.0, 1.0); interval = 1.0
@@ -198,6 +206,8 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
                 "quartiles of few counts", _few_people, [1.6],
                 (Constant(3.25), Constant(5.0), Constant(6.75)),
             ),
+            ("quartiles of counts far apart", _far_apart, [1.0], ()),
+            ("quartiles of a mixture", _count_mixture, [0.4, 1.2], ()),
             ("quartiles in whole days", _whole_days, [0.8, -0.4], ()),
             ("quartiles in weeks", _weeks, [2.5, -0.5], ()),
             (

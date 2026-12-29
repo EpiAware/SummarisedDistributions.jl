@@ -157,6 +157,13 @@ end
         s, (; median = [2.5, 2.5])
     )
     @test_throws "before rounding" logpdf(s, (; median = [2.3, missing]))
+    # Of 43 people the q75 is halfway between two, so it ends in a half at most.
+    @test_throws "has a `q75` of 7.25" logpdf(
+        summarised(Poisson(exp(1.0)); n = 43), (median = 0.0, q75 = 7.25)
+    )
+    @test isfinite(
+        logpdf(summarised(Poisson(exp(1.0)); n = 43), (; q75 = 3.5))
+    )
     @test_throws "no lowest value" logpdf(
         summarised(Skellam(2.0, 1.0); n = 9), (; median = 1.0)
     )

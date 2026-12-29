@@ -147,6 +147,13 @@ end
     )
     @test isfinite(logpdf(summarised(mixed; n = 40), (; mean = 2.5)))
     @test_throws "below zero" logpdf(study, (mean = 2.0, sd = -1.0))
+    # It could be a mistake, so it is not taken as one not reported.
+    for law in (LogNormal(1.0, 0.5), Poisson(3.0)),
+            name in (:mean, :sd, :q25, :median, :q75)
+        @test_throws "`$name` is NaN; use `missing`" logpdf(
+            summarised(law; n = 40), NamedTuple{(name,)}((NaN,))
+        )
+    end
 end
 
 # The truth is drawn from the prior, so 90% intervals hold it 90% of the time.
