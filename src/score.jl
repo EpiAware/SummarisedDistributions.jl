@@ -183,12 +183,13 @@ function _check_quantiles(law, n, i, quantiles)
             before = (people - 1) * last
             shared = whole ? fld(steps, 4) == fld(before, 4) :
                 steps - before < 4
-            shared && _throw_too_few(n, i, _QUANTILES[last], _QUANTILES[quarter])
-            value < last_value && _throw_not_in_order(
-                n, i, _QUANTILES[last], _QUANTILES[quarter]
-            )
-            !whole && value == last_value && steps - before > 4 &&
-                _throw_equal(n, i, _QUANTILES[last], _QUANTILES[quarter])
+            names = (_QUANTILES[last], _QUANTILES[quarter])
+            shared && _throw_too_few(n, i, names...)
+            value < last_value && _throw_not_in_order(n, i, names...)
+            # Zeros are left to score `-Inf`, as some backends prepare a
+            # gradient with the data set to zero.
+            !whole && value == last_value != 0 && steps - before > 4 &&
+                _throw_equal(n, i, names...)
         end
         last, last_value = quarter, value
     end

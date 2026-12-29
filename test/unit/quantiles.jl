@@ -156,6 +156,8 @@ end
     )
     @test_throws "`median` below its `q25`" logpdf(s, (q25 = 3.0, median = 2.0))
     @test_throws "whole days" logpdf(s, (q25 = 3.0, median = 3.0))
+    # Some backends prepare a gradient with the data set to zero.
+    @test logpdf(s, (q25 = 0.0, median = 0.0, q75 = 0.0)) == -Inf
     # With 5 people nobody is between the two.
     @test isfinite(
         logpdf(
