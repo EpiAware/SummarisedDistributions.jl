@@ -1,0 +1,40 @@
+# SummarisedDistributions.jl
+
+> Scores the means and standard deviations that published studies report, so that you can estimate a distribution from them.
+
+Base URL: https://summariseddistributions.epiaware.org/dev/
+
+Repository: https://github.com/EpiAware/SummarisedDistributions.jl. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc SummarisedDistributions.<symbol>`.
+
+### Public API
+
+Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc SummarisedDistributions.<symbol>`.
+
+- `Summarised`: What one study, or each study in a table, reports about a law, as `summarised` gives it.
+- `summarised`: Give the law of what a study of `n` people reports, when each person's value follows `law`.
+
+## Overview
+
+- [Home](index.md): Scores the means and standard deviations that published studies report, so that you can estimate a distribution from them.
+- [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
+
+## Tutorials
+
+- [Overview](tutorials/index.md): These pages are for people who have summaries from published studies and know some Julia.
+- [Estimating a delay from published studies](tutorials/studies.md): Published studies often give the mean and standard deviation of a delay, and not the delay of each person.
+
+## Reference
+
+- [Public API](lib/public.md): Full public API reference for SummarisedDistributions.jl.
+- [Internal API](lib/internals.md): Internal implementation documentation for SummarisedDistributions.jl.
+
+## Benchmarks
+
+- [AD comparison](benchmarks/ad-comparison.md): What each AD backend costs on SummarisedDistributions.jl's shared AD scenario set.
+
+## Development
+
+- [Overview](developer/index.md): This page is for anyone working on `SummarisedDistributions` itself.
+- [Contributing](developer/contributing.md): This page is for anyone opening an issue or pull request on `SummarisedDistributions`.
+- [Release process](developer/release-process.md): This page is for maintainers releasing a new version of `SummarisedDistributions`.
+
