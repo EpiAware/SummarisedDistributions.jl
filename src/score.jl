@@ -172,6 +172,9 @@ end
 # Neighbouring quantiles need people of their own, and in order.
 function _check_quantiles(law, n, i, quantiles)
     people, whole = _each(n)[i], law isa DiscreteUnivariateDistribution
+    # Only a record of zeros is let through to score `-Inf`: no study reports
+    # one, but some backends prepare a gradient with the data set to zero.
+    blank = all(value -> isnan(value) || iszero(value), quantiles)
     last, last_value = 0, -Inf
     for (quarter, value) in enumerate(quantiles)
         isnan(value) && continue
@@ -186,10 +189,8 @@ function _check_quantiles(law, n, i, quantiles)
             names = (_QUANTILES[last], _QUANTILES[quarter])
             shared && _throw_too_few(n, i, names...)
             value < last_value && _throw_not_in_order(n, i, names...)
-            # Zeros are left to score `-Inf`, as some backends prepare a
-            # gradient with the data set to zero.
-            !whole && value == last_value != 0 && steps - before > 4 &&
-                _throw_equal(n, i, names...)
+            !whole && !blank && value == last_value &&
+                steps - before > 4 && _throw_equal(n, i, names...)
         end
         last, last_value = quarter, value
     end
