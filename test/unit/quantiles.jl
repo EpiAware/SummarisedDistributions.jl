@@ -119,9 +119,6 @@ end
     @test_throws "the same person" logpdf(
         summarised(LogNormal(1.0, 0.5); n = 3), (q25 = 2.0, median = 2.5)
     )
-    @test_throws "(; study.mean, study.sd)" logpdf(
-        summarised(Poisson(3.0); n = 40), (; median = 3.0)
-    )
 end
 
 # The truth is drawn from the prior, so 90% intervals hold it 90% of the time.

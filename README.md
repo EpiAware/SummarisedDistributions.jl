@@ -81,6 +81,9 @@ study = summarised(LogNormal(1.0, 0.5); n = 60)
 logpdf(study, (q25 = 2.0, median = 2.8, q75 = 3.9))
 ```
 
+For counts, or delays in whole days, use a law on whole numbers.
+Its median and quartiles are then scored exactly, however few people there are.
+
 `reported` can be any table with columns by these names, such as a data frame.
 Studies in one table can report different things, with `missing` for what they leave out.
 If the studies differ, give a vector with a law for each.
@@ -94,7 +97,7 @@ The [tutorials](https://summariseddistributions.epiaware.org/dev/tutorials/) fit
 - The standard deviation is of the people, and not the standard error of the mean.
 - Studies are large enough for a mean and a standard deviation to be close to normal.
   The more skewed the law, the more people that takes.
-- Medians and quartiles are of values that are not on whole numbers.
+- Medians and quartiles are interpolated between people as Julia and R do by default.
 
 ## Related packages
 

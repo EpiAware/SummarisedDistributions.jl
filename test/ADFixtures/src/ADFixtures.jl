@@ -11,8 +11,9 @@ using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using Distributions: Gamma, LogNormal, NegativeBinomial, TDist, Uniform,
-    Weibull, logpdf
+using CensoredDistributions: double_interval_censored
+using Distributions: DiscreteNonParametric, Gamma, LogNormal,
+    NegativeBinomial, Poisson, TDist, Uniform, Weibull, logpdf
 using EpiAwareADTools: truncated_ad_safe
 using SummarisedDistributions: summarised
 
@@ -79,6 +80,45 @@ const MIXED = (
     q75 = [missing, 4.1, missing, missing],
 )
 
+# Counts and whole days, where quantiles fall on people and between them.
+const WHOLE = (
+    q25 = [1.0, missing, 1.0, missing], median = [2.0, 2.5, missing, missing],
+    q75 = [4.75, missing, 3.0, missing],
+)
+_count_quartiles(θ) = logpdf(
+    summarised(
+        NegativeBinomial(exp(θ[1]), 1 / (1 + exp(-θ[2]))); n = PEOPLE
+    ), WHOLE
+)
+_few_people(θ, low, mid, high) = logpdf(
+    summarised(Poisson(exp(θ[1])); n = 10),
+    (q25 = low, median = mid, q75 = high)
+)
+function _whole_days(θ)
+    law = double_interval_censored(
+        LogNormal(θ[1], exp(θ[2])), Uniform(0.0, 1.0); interval = 1.0
+    )
+    return logpdf(summarised(law; n = PEOPLE), WHOLE)
+end
+# A chance for each value, which the law holds in an array.
+const FEW_PEOPLE = [10, 25]
+const FEW = (q25 = [1.0, 1.0], median = [1.5, missing], q75 = [2.75, 3.0])
+function _chances(θ)
+    w = exp.(θ)
+    law = DiscreteNonParametric(0:4, w ./ sum(w))
+    return logpdf(summarised(law; n = FEW_PEOPLE), FEW)
+end
+function _cut_counts(θ)
+    law = truncated_ad_safe(Poisson(exp(θ[1])); lower = 1, upper = 14)
+    return logpdf(summarised(law; n = PEOPLE), WHOLE)
+end
+# A law for each study, with one that reports a mean and sd.
+function _count_laws(θ)
+    laws = [NegativeBinomial(exp(θ[1]), 1 / (1 + exp(-z))) for z in θ[2:end]]
+    return logpdf(summarised(laws; n = PEOPLE), WHOLE) +
+        logpdf(summarised(laws; n = PEOPLE), TABLE)
+end
+
 # Everything a model can estimate: a location for each study around a shared
 # one, how far they vary, and a shared spread.
 function _everything(θ)
@@ -143,6 +183,21 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             ("table of quartiles", _quartile_table, [0.7, 0.4], ()),
             ("shape alone from quartiles", _shape_alone, [0.4], ()),
             ("quartiles of a cut law", _cut, [1.0, -0.7], ()),
+            ("quartiles of counts", _count_quartiles, [0.1, -1.0], ()),
+            (
+                "quartiles of few counts", _few_people, [1.6],
+                (Constant(3.25), Constant(5.0), Constant(6.75)),
+            ),
+            ("quartiles in whole days", _whole_days, [0.8, -0.4], ()),
+            (
+                "quartiles from a chance for each value", _chances,
+                [0.1, 0.3, 0.2, -0.2, -0.5], (),
+            ),
+            ("quartiles of cut counts", _cut_counts, [1.2], ()),
+            (
+                "a law for each study of counts", _count_laws,
+                [0.1, -1.0, -0.6, -1.2, -0.8], (),
+            ),
             (
                 "every parameter at once", _everything,
                 [1.0, -1.2, -0.7, 0.3, -0.4, 0.1, 0.8], (),

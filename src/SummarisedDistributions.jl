@@ -16,10 +16,11 @@ module SummarisedDistributions
 # included files.
 import Base: rand
 import Distributions: logpdf
-using Distributions: ContinuousUnivariateDistribution, Gamma, LogNormal,
+using Distributions: ContinuousUnivariateDistribution,
+    DiscreteUnivariateDistribution, Gamma, LogNormal, Poisson,
     UnivariateDistribution, kurtosis, params, skewness
 using EpiAwareADTools: Constant, forward_differentiated, logccdf_ad_safe,
-    logcdf_ad_safe, logpdf_ad_safe, safe_partype
+    logcdf_ad_safe, logpdf_ad_safe, primal, safe_partype
 using PrecompileTools: @compile_workload, @setup_workload
 using Random: AbstractRNG, Xoshiro, default_rng
 using SpecialFunctions: loggamma
@@ -38,6 +39,7 @@ include("summarised.jl")
 include("score.jl")
 include("moments.jl")
 include("quantiles.jl")
+include("count_quantiles.jl")
 include("rand.jl")
 include("precompile.jl")
 
