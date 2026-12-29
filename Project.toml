@@ -1,7 +1,7 @@
 name = "SummarisedDistributions"
 uuid = "b99df143-7c46-4e8a-9ecf-c96c6c528663"
 license = "MIT"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Sam Abbott", "EpiAware contributors"]
 
 [workspace]
