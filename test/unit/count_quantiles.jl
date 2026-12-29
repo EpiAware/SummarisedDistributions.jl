@@ -51,6 +51,16 @@ end
     rng = StableRNG(1)
     sims = 20_000
     laws = (NegativeBinomial(0.8, 0.3), Poisson(4.0), days)
+    # Weeks, and months of uneven length, where a value is the start of one.
+    weeks = double_interval_censored(
+        LogNormal(2.5, 0.6), Uniform(0.0, 7.0); interval = 7
+    )
+    months = interval_censored(LogNormal(3.5, 0.6), [0, 31, 59, 90, 120])
+    laws = (laws..., weeks, truncated(weeks; upper = 35), months)
+    mixed = MixtureModel([weeks, interval_censored(Gamma(2.0, 6.0), 7)])
+    laws = (laws..., mixed, truncated(mixed; upper = 35))
+    # Nobody can have a value of 1.
+    @test logpdf(summarised(mixed; n = 10), (; q25 = 0.25)) == -Inf
     for law in laws, n in (9, 10, 40)
         s = summarised(law; n)
         seen = Dict{NTuple{3, Float64}, Int}()
@@ -80,6 +90,34 @@ end
     @test -2.0e4 < logpdf(s, (q25 = 1.0, median = 2.0, q75 = 4.0)) < -1.0e3
 end
 
+# At both ends of the law, against every way to share 9 people out over the
+# values below, at and above the quartiles. It only adds, so it keeps its
+# digits.
+@testitem "Weeks far from the data keep their score" setup = [EverySample] begin
+    using CensoredDistributions
+    for location in (0.5, 2.5, 6.0)
+        weeks = double_interval_censored(
+            LogNormal(location, 0.4), Uniform(0.0, 7.0); interval = 7
+        )
+        at(values) = sum(x -> pdf(weeks, x), values)
+        groups = [at(0:7:7), at(14), at(21), at(28), at(35:7:10_500)]
+        want = 0.0
+        for four in Iterators.product(0:9, 0:9, 0:9, 0:9)
+            sum(four) <= 9 || continue
+            counts = [four..., 9 - sum(four)]
+            upto = cumsum(counts)
+            # The 3rd, 5th and 7th of them have 14, 21 and 28.
+            agrees = upto[1] < 3 <= upto[2] < 5 <= upto[3] < 7 <= upto[4]
+            agrees || continue
+            ways = factorial(9) / prod(factorial, counts)
+            want += ways * prod(groups .^ counts)
+        end
+        study = (q25 = 14.0, median = 21.0, q75 = 28.0)
+        got = logpdf(summarised(weeks; n = 9), study)
+        @test got ≈ log(want) rtol = 1.0e-10
+    end
+end
+
 @testitem "Counts that a law cannot give score -Inf" setup = [EverySample] begin
     s = summarised(Poisson(3.0); n = 41)
     @test logpdf(s, (; median = -1.0)) == -Inf
@@ -107,6 +145,11 @@ end
     )
     @test_throws "change the unit" logpdf(
         summarised(halves; n = 9), (; median = 0.5)
+    )
+    using CensoredDistributions
+    half_days = interval_censored(LogNormal(1.4, 0.6), 0.5)
+    @test_throws "change the unit" logpdf(
+        summarised(half_days; n = 9), (; median = 4.0)
     )
     # Of 41 people the 21st has the median, and of 40 it is between two.
     s = summarised(Poisson(3.0); n = [40, 41])

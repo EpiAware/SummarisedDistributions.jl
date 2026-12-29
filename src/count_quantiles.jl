@@ -71,7 +71,7 @@ function _climb(law, n, reported, lowest, none)
     total = impossible
     held = 0.0
     for value in lowest:top
-        log_mass = logpdf_ad_safe(law, value)
+        log_mass = _log_chance(law, value)
         held += exp(primal(log_mass))
         total = _add_value!(
             sofar, split, law, n, reported, value, lowest, log_mass,
@@ -91,7 +91,7 @@ function _climb(law, n, reported, lowest, none)
         lower === nothing || lower >= lowest || break
         bound = likeliest + people * above - log_factorial[people + 1]
         bound > total - 45 || break
-        log_mass = logpdf_ad_safe(law, value)
+        log_mass = _log_chance(law, value)
         beyond = _log_less(above, log_mass)
         if lower !== nothing && log_mass > -Inf
             # Everyone left is at or above `value`, and one or more is at it.
@@ -105,6 +105,29 @@ function _climb(law, n, reported, lowest, none)
     end
     return total + log_factorial[n + 1]
 end
+
+# The log chance of one value. The `pdf` of an interval censored law is that of
+# the interval a value is in, whichever of its values has it all, so its chance
+# is the rise of the cdf there. Others keep their `pdf`, which is faster.
+function _log_chance(law, value)
+    _takes_between(law, value) || return logpdf_ad_safe(law, value)
+    # Not the next number down, which these laws round up to `value`.
+    before = value - 1.0e-6
+    below = logcdf_ad_safe(law, before)
+    larger, smaller = below < -log(2) ? (logcdf_ad_safe(law, value), below) :
+        (logccdf_ad_safe(law, before), logccdf_ad_safe(law, value))
+    return _log_less(larger, smaller)
+end
+
+# Whether the law takes values between whole numbers, as interval censored ones
+# do. Their type cannot be asked for: it is a `DiscreteUnivariateDistribution`,
+# as a Poisson is, and its own name is in a package that this one does not load.
+_takes_between(law, value) =
+    insupport(law, value - 0.5) || insupport(law, value + 0.5)
+# A mixture says that it does not, whatever it is made of.
+_takes_between(law::UnivariateMixture, value) =
+    any(part -> _takes_between(part, value), components(law))
+_takes_between(law::Truncated, value) = _takes_between(law.untruncated, value)
 
 # Whether whole numbers hold all of the law: `held` is their chance up to some
 # value and `above` the log chance beyond it. It stops if they do not. In a
