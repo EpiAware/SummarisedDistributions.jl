@@ -1,0 +1,163 @@
+# PACKAGE-OWNED — scaffold writes this once and never overwrites it.
+#
+# AD-fixture registry implementing the EpiAwarePackageTools `ADRegistry`
+# contract: scenarios (each with a ForwardDiff reference), a backend list,
+# and broken/skip bookkeeping, consumed by the shared harness
+# (`test/ad/setup.jl`).
+module ADFixtures
+
+using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
+    AutoMooncakeForward
+using DifferentiationInterface: DifferentiationInterface, Constant
+import DifferentiationInterfaceTest as DIT
+import ForwardDiff, ReverseDiff, Enzyme, Mooncake
+using Distributions: Gamma, LogNormal, NegativeBinomial, Uniform, logpdf
+using SummarisedDistributions: summarised
+
+export scenarios, backends, broken_scenario_names,
+    backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
+
+# ForwardDiff reference gradient for a scenario function.
+function _reference(f, θ, contexts)
+    return DifferentiationInterface.gradient(
+        f, AutoForwardDiff(), θ, contexts...
+    )
+end
+
+const PEOPLE = [40, 80, 25, 60]
+# Studies that give both, a mean alone, an sd alone and neither.
+const TABLE = (
+    mean = [3.2, 2.9, missing, missing], sd = [1.7, missing, 2.1, missing],
+)
+
+_mean(θ, m) = logpdf(
+    summarised(LogNormal(θ[1], exp(θ[2])); n = 40), (; mean = m)
+)
+_sd(θ, s) = logpdf(
+    summarised(Gamma(exp(θ[1]), exp(θ[2])); n = 40), (; sd = s)
+)
+_both(θ, m, s) = logpdf(
+    summarised(LogNormal(θ[1], exp(θ[2])); n = 40), (mean = m, sd = s)
+)
+function _counts(θ, m, s)
+    law = NegativeBinomial(exp(θ[1]), 1 / (1 + exp(-θ[2])))
+    return logpdf(summarised(law; n = PEOPLE), (mean = m, sd = s))
+end
+_spread_alone(θ, m, s) = logpdf(
+    summarised(LogNormal(1.0, exp(θ[1])); n = PEOPLE), (mean = m, sd = s)
+)
+_gaps(θ) = logpdf(summarised(LogNormal(θ[1], exp(θ[2])); n = PEOPLE), TABLE)
+
+# Everything a model can estimate: a location for each study around a shared
+# one, how far they vary, and a shared spread.
+function _everything(θ)
+    laws = [LogNormal(θ[1] + exp(θ[2]) * z, exp(θ[3])) for z in θ[4:end]]
+    return logpdf(summarised(laws; n = PEOPLE), TABLE) - sum(abs2, θ) / 2
+end
+
+@doc raw"""
+Models of a mean that the law cannot give, with parameters where it cannot, and parameters where it can.
+"""
+function impossible_means()
+    model(θ) = logpdf(
+        summarised(Uniform(θ[1], θ[1] + exp(θ[2])); n = 40),
+        (mean = 3.2, sd = 1.7)
+    )
+    return (; model, impossible = [4.0, 0.5], possible = [0.5, 1.7])
+end
+
+@doc raw"""
+    scenarios(; with_reference = false, category = :marginal)
+
+The AD gradient scenarios. Each is a `DIT.Scenario{:gradient, :out}` whose
+`res1` carries a ForwardDiff reference when `with_reference = true`. What the
+studies report is given as `Constant` contexts, or held outside the model.
+"""
+function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
+    out = DIT.Scenario{:gradient, :out}[]
+    category === :marginal || return out
+    means = (Constant([2.3, 1.9, 2.6, 2.0]), Constant([3.1, 2.2, 3.5, 2.8]))
+    for (name, f, θ, contexts) in (
+            ("mean", _mean, [1.0, -0.7], (Constant(3.2),)),
+            ("sd", _sd, [0.7, 0.4], (Constant(1.7),)),
+            (
+                "mean and sd", _both, [1.0, -0.7],
+                (Constant(3.2), Constant(1.7)),
+            ),
+            ("counts", _counts, [0.1, -0.5], means),
+            ("spread alone", _spread_alone, [-0.7], means),
+            ("table with gaps", _gaps, [1.0, -0.7], ()),
+            (
+                "every parameter at once", _everything,
+                [1.0, -1.2, -0.7, 0.3, -0.4, 0.1, 0.8], (),
+            ),
+        )
+        push!(
+            out,
+            DIT.Scenario{:gradient, :out}(
+                f, θ, contexts...; name,
+                res1 = with_reference ? _reference(f, θ, contexts) : nothing
+            )
+        )
+    end
+    return out
+end
+
+@doc raw"""
+    backends()
+
+The AD backends to test, as `(; name, backend)` named tuples. Seeded to match
+every backend `test/ad/scenarios.jl` emits a testitem for, so a fresh package
+passes its AD suite out of the box; trim to the subset the package actually
+supports.
+"""
+function backends()
+    return [
+        (name = "ForwardDiff", backend = AutoForwardDiff()),
+        (
+            name = "ReverseDiff (tape)",
+            backend = AutoReverseDiff(compile = false),
+        ),
+        (
+            name = "ReverseDiff (compiled)",
+            backend = AutoReverseDiff(compile = true),
+        ),
+        (name = "Enzyme forward", backend = AutoEnzyme(mode = Enzyme.Forward)),
+        (name = "Enzyme reverse", backend = AutoEnzyme(mode = Enzyme.Reverse)),
+        (name = "Mooncake reverse", backend = AutoMooncake(config = nothing)),
+        (name = "Mooncake forward", backend = AutoMooncakeForward()),
+    ]
+end
+
+@doc raw"""
+Scenarios broken on every backend, as `name => reason`.
+
+Every entry states its cause, and a scenario that starts passing fails the
+suite until it is removed from here.
+"""
+broken_scenario_names() = Dict{String, String}()
+
+@doc raw"""
+Per-backend broken scenarios, as `backend => Dict(scenario => reason)`, for
+example `Dict("Enzyme reverse" => Dict("AR" => "needs runtime activity"))`.
+"""
+backend_broken_scenarios() = Dict{String, Dict{String, String}}()
+
+@doc raw"""
+Per-backend scenarios too unstable to run at all, in the same shape, with the
+reason each cannot run.
+"""
+backend_skip_scenarios() = Dict{String, Dict{String, String}}()
+
+# Optional, so it is not defined here: define `benchmark_scenario_names()` in
+# this module to return the scenario names the docs benchmark page measures,
+# when the full registry makes that build too slow. The managed page reads it
+# when it exists.
+
+@doc raw"""
+Scenarios whose ForwardDiff reference is not cross-checked against finite
+differences (non-smooth ones), as `name => reason`.
+"""
+reference_skip_scenarios() = Dict{String, String}()
+
+end # module ADFixtures
