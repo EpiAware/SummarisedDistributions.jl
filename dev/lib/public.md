@@ -32,7 +32,7 @@ julia> summarised(Poisson(2.0); n = 40).n
 
 Give the law of what a study of `n` people reports, when each person's value follows `law`.
 
-Use it to estimate `law` from published summaries, such as the mean and standard deviation of an incubation period.
+Use it to estimate `law` from published summaries, such as the mean and standard deviation, or the median and quartiles, of an incubation period.
 It assumes that:
 
 - the `n` people are independent, and all follow `law`.

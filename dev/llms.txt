@@ -1,6 +1,6 @@
 # SummarisedDistributions.jl
 
-> Scores the means and standard deviations that published studies report, so that you can estimate a distribution from them.
+> Scores the summary statistics that published studies report.
 
 Base URL: https://summariseddistributions.epiaware.org/dev/
 
@@ -15,13 +15,14 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 
 ## Overview
 
-- [Home](index.md): Scores the means and standard deviations that published studies report, so that you can estimate a distribution from them.
+- [Home](index.md): Scores the summary statistics that published studies report.
 - [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
 
 ## Tutorials
 
 - [Overview](tutorials/index.md): These pages are for people who have summaries from published studies and know some Julia.
 - [Estimating a delay from published studies](tutorials/studies.md): Published studies often give the mean and standard deviation of a delay, and not the delay of each person.
+- [Quartiles, or a mean and an sd?](tutorials/quartiles.md): Some studies report a median and quartiles, and others a mean and a standard deviation.
 
 ## Reference
 

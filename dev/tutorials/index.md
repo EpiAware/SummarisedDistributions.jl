@@ -17,6 +17,8 @@ julia --project=docs
 
 [Estimating a delay from published studies](/tutorials/studies#studies) fits a delay to a table of means and standard deviations.
 
+[Quartiles, or a mean and an sd?](/tutorials/quartiles#quartiles) shows how much each says about a delay with a long tail.
+
 For more:
 - Full interface: [Public API](/lib/public#public-api).
 

@@ -1,11 +1,13 @@
 # SummarisedDistributions.jl
 
-Scores the means and standard deviations that published studies report, so that you can estimate a distribution from them.
+Scores the summary statistics that published studies report.
 
 ## Why SummarisedDistributions?
-- Studies often publish a mean and a standard deviation, and not the value for each person.
+- Studies often publish a mean and a standard deviation, or a median and quartiles, and not the value for each person.
 
 - Say what one person's value follows and how many people a study had, and get the law of what the study reports.
+
+- Score a mean, a standard deviation, a median or quartiles, and estimate a distribution from them.
 
 - A study of 200 people counts for more than one of 20, as it should.
 
@@ -15,15 +17,14 @@ Scores the means and standard deviations that published studies report, so that 
 
 ## Installation
 
-The example below also uses Distributions, and AlgebraOfGraphics and CairoMakie for the plot.
-
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/EpiAware/SummarisedDistributions.jl")
-Pkg.add(["Distributions", "AlgebraOfGraphics", "CairoMakie"])
+Pkg.add("SummarisedDistributions")
 ```
 
 ## Getting started
+
+The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 Three studies report an incubation period, in days, and the second gives no standard deviation.
 
@@ -56,13 +57,26 @@ draw(
 )
 ```
 
-![](svauzhk.png){width=600px height=450px}
+![](gkgqvsa.png){width=600px height=450px}
 
 The studies agree best with a median of about 2.8 days, and rule out one of 2 or 4. Their means are higher, as a few people have long incubation periods.
 
-`reported` can be any table with columns by these names, such as a data frame. If the studies differ, give a vector with a law for each. `rand` draws what studies like these would report.
+A median and quartiles go in by name too, as `median`, `q25` and `q75`:
 
-The [tutorials](/tutorials/index#tutorials) fit a delay to a table of studies.
+```julia
+study = summarised(LogNormal(1.0, 0.5); n = 60)
+logpdf(study, (q25 = 2.0, median = 2.8, q75 = 3.9))
+```
+
+```ansi
+1.8544187338323326
+```
+
+For counts, or delays in whole days, use a law on whole numbers. Its median and quartiles are then scored exactly, however few people there are.
+
+`reported` can be any table with columns by these names, such as a data frame. Studies in one table can report different things, with `missing` for what they leave out. If the studies differ, give a vector with a law for each. `rand` draws what studies like these would report.
+
+The [tutorials](/tutorials/index#tutorials) fit a delay to a table of studies, and compare quartiles with a mean and standard deviation.
 
 ## What it assumes
 - The people in a study are independent, and all follow the law.
@@ -70,6 +84,8 @@ The [tutorials](/tutorials/index#tutorials) fit a delay to a table of studies.
 - The standard deviation is of the people, and not the standard error of the mean.
 
 - Studies are large enough for a mean and a standard deviation to be close to normal. The more skewed the law, the more people that takes.
+
+- Medians and quartiles are interpolated between people as Julia and R do by default.
 
 ## Related packages
 - [epidist](https://epidist.epinowcast.org/) is the R package, by Adam Howes, Sang Woo Park and Sam Abbott, with Sebastian Funk, whose model for published estimates this follows.

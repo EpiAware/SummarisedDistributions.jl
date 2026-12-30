@@ -9,14 +9,7 @@ using DistributionsInference: from_inference, to_wren
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
 
-Besides SummarisedDistributions, this page loads:
-- Distributions, for the delays.
-
-- DistributionsInference, Wren and ForwardDiff, to fit them.
-
-- AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
-
-[Set up](/tutorials/index#setup) shows how to get them.
+This page also uses Distributions, DistributionsInference, Wren, ForwardDiff, AlgebraOfGraphics, CairoMakie and DataFramesMeta.
 
 ## A table of studies
 
