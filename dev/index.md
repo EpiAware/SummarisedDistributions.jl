@@ -57,7 +57,7 @@ draw(
 )
 ```
 
-![](gkgqvsa.png){width=600px height=450px}
+![](geqmxjl.png){width=600px height=450px}
 
 The studies agree best with a median of about 2.8 days, and rule out one of 2 or 4. Their means are higher, as a few people have long incubation periods.
 

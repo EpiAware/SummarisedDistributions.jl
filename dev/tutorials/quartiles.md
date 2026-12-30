@@ -61,7 +61,7 @@ draw(
 )
 ```
 
-![](xlkysox.png){width=600px height=450px}
+![](nxxcail.png){width=600px height=450px}
 
 Both are best at the true spread, the dashed line, and equally sharp around it. Far above it they part: quartiles rule those spreads out, but the mean and sd have a second, lower peak at more than twice the true spread. A much wider law also predicts a far less certain sd, so the reported one does not look so odd.
 

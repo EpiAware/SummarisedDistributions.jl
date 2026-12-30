@@ -127,7 +127,7 @@ The two are jointly normal with correlation $\gamma / \sqrt{q}$, as a skewed law
 
 A median and quartiles need no large $n$. Each is a quantile at $p$, at position $1 + (n - 1)p$ with the values in order. That is the default in Julia and in R, and other software can differ for a small $n$.
 
-For a law on whole numbers, such as a count or a delay in whole days, the score is the exact log chance of what was reported. Where the position is between two people, every pair of values that gives the reported one counts.
+For a law on whole numbers, such as a count or a delay recorded in days, weeks or months, the score is the exact log chance of what was reported. Where the position is between two people, every pair of values that gives the reported one counts.
 
 For other laws, the score is the density of the quantiles at those positions. It is that of `JointOrderStatistics` from Distributions.jl where each is the value of a person, and the same formula at a position between two. In simulations of 6 to 40 people, estimates from many studies were off by at most a tenth of the error of one study.
 
